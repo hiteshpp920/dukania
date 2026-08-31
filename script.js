@@ -19,8 +19,8 @@ function userKey()    { return "user_"    + getShopId(); }
 let cart = {};
 let reviewsData = {};
 
-try { const s = localStorage.getItem(cartKey());    if (s) cart        = JSON.parse(s); } catch(e) {}
-try { const s = localStorage.getItem(reviewsKey()); if (s) reviewsData = JSON.parse(s); } catch(e) {}
+try { const s = localStorage.getItem(cartKey());    if (s) cart        = JSON.parse(s); } catch(e) { /* ignore */ }
+try { const s = localStorage.getItem(reviewsKey()); if (s) reviewsData = JSON.parse(s); } catch(e) { /* ignore */ }
 
 // ─────────────────────────────────────────────
 // PAGE LOAD
@@ -46,7 +46,7 @@ window.addEventListener("DOMContentLoaded", function () {
         if (n && !n.value) n.value = user.name;
         if (p && !p.value) p.value = user.phone;
         if (a && !a.value) a.value = user.address;
-    } catch(e) {}
+    } catch(e) { /* ignore */ }
 
     renderCart();
 
@@ -114,7 +114,24 @@ window.renderProducts = function(products) {
             const save = p.origPrice - p.price;
             const oos  = p.stock === false;
             html += '<div class="product" data-name="' + p.name + '"' + (oos ? ' style="opacity:0.6;"' : '') + '>' +
-                '<img src="' + p.image + '" class="product-image" alt="' + p.name + '" onclick="openZoom(\'' + p.image.replace(/'/g, "\\'") + '\')" onerror="this.style.opacity=\'0\'">' +
+                (function(){
+                    const imgs = (p.images && p.images.length > 1) ? p.images : [p.image];
+                    const sid = 'sl_' + Math.random().toString(36).slice(2,7);
+                    if(imgs.length === 1){
+                        return '<img src="'+imgs[0]+'" class="product-image" onclick="openZoom(\''+imgs[0].replace(/'/g,"\\'")+'\')" onerror="this.style.opacity=0">';
+                    }
+                    return '<div class="img-slider" id="'+sid+'">' +
+                        '<div class="img-slider-track">' +
+                        imgs.map(function(img){
+                            return '<img src="'+img+'" class="product-image slider-img" onclick="openZoom(\''+img.replace(/'/g,"\\'")+'\')" onerror="this.style.opacity=0">';
+                        }).join('') +
+                        '</div>' +
+                        '<div class="slider-dots">' +
+                        imgs.map(function(_,i){
+                            return '<span class="sdot'+(i===0?' active':'')+'" onclick="slideImg(\''+sid+'\','+i+')"></span>';
+                        }).join('') +
+                        '</div></div>';
+                })() +
                 (oos ? '<div class="oos-badge">Out of Stock</div>' : '') +
                 '<h3>' + p.name + '</h3>' +
                 (p.desc ? '<p class="product-desc">' + p.desc + '</p>' : '') +
@@ -223,7 +240,7 @@ function clearCart() {
 window.clearCart = clearCart;
 
 function saveCart() {
-    try { localStorage.setItem(cartKey(), JSON.stringify(cart)); } catch(e) {}
+    try { localStorage.setItem(cartKey(), JSON.stringify(cart)); } catch(e) { /* ignore */ }
 }
 
 // ─────────────────────────────────────────────
@@ -251,7 +268,7 @@ function goToCheckout() {
         if (n && !n.value) n.value = user.name;
         if (p && !p.value) p.value = user.phone;
         if (a && !a.value) a.value = user.address;
-    } catch(e) {}
+    } catch(e) { /* ignore */ }
     document.getElementById("checkoutOverlay").classList.add("open");
     document.getElementById("checkoutDrawer").classList.add("open");
     document.body.style.overflow = "hidden";
@@ -343,7 +360,7 @@ window.placeOrder = placeOrder;
 // ─────────────────────────────────────────────
 function saveOrderToHistory(name, phone, address, payment, subtotal, delivery, total, itemsSnap) {
     let history = [];
-    try { const s = localStorage.getItem(historyKey()); if (s) history = JSON.parse(s); } catch(e) {}
+    try { const s = localStorage.getItem(historyKey()); if (s) history = JSON.parse(s); } catch(e) { /* ignore */ }
     history.unshift({
         id: Date.now(),
         date: new Date().toLocaleString("en-IN"),
@@ -353,7 +370,7 @@ function saveOrderToHistory(name, phone, address, payment, subtotal, delivery, t
         status: "Placed"
     });
     if (history.length > 20) history = history.slice(0, 20);
-    try { localStorage.setItem(historyKey(), JSON.stringify(history)); } catch(e) {}
+    try { localStorage.setItem(historyKey(), JSON.stringify(history)); } catch(e) { /* ignore */ }
 }
 
 // ─────────────────────────────────────────────
@@ -368,7 +385,7 @@ function showProfile() {
             '<div class="profile-row"><span>📞 Phone</span><strong>+91 ' + user.phone + '</strong></div>' +
             '<div class="profile-row"><span>📍 Address</span><strong>' + user.address + '</strong></div>' +
             '</div>';
-    } catch(e) {}
+    } catch(e) { /* ignore */ }
     const m = document.getElementById("profileModal");
     if (m) m.style.display = "flex";
 }
@@ -443,7 +460,7 @@ function submitReview() {
     if (selectedStars === 0) { alert("Please select a star rating!"); return; }
     if (!reviewsData[product]) reviewsData[product] = [];
     reviewsData[product].push({ stars: selectedStars, text, name, date: new Date().toLocaleDateString("en-IN") });
-    try { localStorage.setItem(reviewsKey(), JSON.stringify(reviewsData)); } catch(e) {}
+    try { localStorage.setItem(reviewsKey(), JSON.stringify(reviewsData)); } catch(e) { /* ignore */ }
     closeReviewModal();
     renderReviewStars();
     alert("Thanks for your review! ⭐");
@@ -508,6 +525,14 @@ window.closeConfirm = closeConfirm;
 // ─────────────────────────────────────────────
 // IMAGE ZOOM
 // ─────────────────────────────────────────────
+function slideImg(sid, idx) {
+    const el = document.getElementById(sid);
+    if (!el) return;
+    el.querySelector('.img-slider-track').style.transform = 'translateX(-' + (idx * 100) + '%)';
+    el.querySelectorAll('.sdot').forEach(function(d,i){ d.classList.toggle('active', i===idx); });
+}
+window.slideImg = slideImg;
+
 function openZoom(src) {
     document.getElementById("zoomImg").src = src;
     document.getElementById("zoomOverlay").classList.add("open");

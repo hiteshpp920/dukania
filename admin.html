@@ -294,19 +294,33 @@ window.adminLogout = function() {
 
 // ── On page load: check if already logged in ──
 window.addEventListener("DOMContentLoaded", async function() {
-    // Try URL param first (for super admin linking directly)
-    const urlShop = getShopIdFromUrl();
+    const urlShop  = getShopIdFromUrl();
     const sessShop = sessionStorage.getItem("adminShopId");
 
-    if (urlShop || sessShop) {
-        SHOP_ID = urlShop || sessShop;
+    // Only auto-open the dashboard if there's a REAL logged-in session
+    // (set only after adminLogin() verifies the password in Firestore).
+    // A bare ?shop=xxx URL param is NOT proof of authentication — it must
+    // never bypass login, otherwise anyone who knows/guesses a shop ID
+    // could open admin.html?shop=<id> and walk straight into that vendor's
+    // dashboard without a password.
+    if (sessShop) {
+        SHOP_ID = sessShop;
         try {
             const stored = sessionStorage.getItem("adminShopData");
             SHOP_DOC = stored ? JSON.parse(stored) : (await getDoc(shopDocRef())).data();
             showDashboard();
+            return;
         } catch(e) {
-            // If anything fails, show login
+            // If anything fails, fall through to login screen
         }
+    }
+
+    // No valid session: show the login form. If a ?shop= param was passed
+    // (e.g. from superadmin.html), just pre-fill the Shop ID field as a
+    // convenience — the admin still has to enter the correct password.
+    if (urlShop) {
+        const shopIdInput = document.getElementById("loginShopId");
+        if (shopIdInput) shopIdInput.value = urlShop;
     }
 });
 
