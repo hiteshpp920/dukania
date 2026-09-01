@@ -96,21 +96,16 @@
             <div class="form-group">
                 <label>Product Image *</label>
                 <div class="image-upload-box">
-                    <small style="color:#6b7280; font-size:12px; display:block; margin-bottom:8px;">📸 Add up to 3 image URLs (pehla main image hai)</small>
+                    <small style="color:#6b7280; font-size:12px; display:block; margin-bottom:8px;">📸 Add up to 2 image URLs (pehla main image hai)</small>
                     <div id="multiImageInputs">
                         <div class="img-slot" style="margin-bottom:10px;">
                             <label style="font-size:12px;color:#6b7280;font-weight:600;">Image 1 (Main) *</label>
                             <input type="file" class="multi-img-file" accept="image/*" data-slot="0" onchange="previewSlotFile(this)" style="width:100%;margin-top:4px;padding:6px;border:1.5px dashed #d1d5db;border-radius:8px;font-size:13px;cursor:pointer;background:white;">
                             <input type="text" class="multi-img-url" placeholder="या Image URL paste करो" oninput="previewMultiImg()" style="width:100%;margin-top:4px;padding:8px 10px;border:1.5px solid #d1d5db;border-radius:8px;font-size:13px;outline:none;">
                         </div>
-                        <div class="img-slot" style="margin-bottom:10px;">
+                        <div class="img-slot">
                             <label style="font-size:12px;color:#6b7280;font-weight:600;">Image 2 (Optional)</label>
                             <input type="file" class="multi-img-file" accept="image/*" data-slot="1" onchange="previewSlotFile(this)" style="width:100%;margin-top:4px;padding:6px;border:1.5px dashed #d1d5db;border-radius:8px;font-size:13px;cursor:pointer;background:white;">
-                            <input type="text" class="multi-img-url" placeholder="या Image URL paste करो" oninput="previewMultiImg()" style="width:100%;margin-top:4px;padding:8px 10px;border:1.5px solid #d1d5db;border-radius:8px;font-size:13px;outline:none;">
-                        </div>
-                        <div class="img-slot">
-                            <label style="font-size:12px;color:#6b7280;font-weight:600;">Image 3 (Optional)</label>
-                            <input type="file" class="multi-img-file" accept="image/*" data-slot="2" onchange="previewSlotFile(this)" style="width:100%;margin-top:4px;padding:6px;border:1.5px dashed #d1d5db;border-radius:8px;font-size:13px;cursor:pointer;background:white;">
                             <input type="text" class="multi-img-url" placeholder="या Image URL paste करो" oninput="previewMultiImg()" style="width:100%;margin-top:4px;padding:8px 10px;border:1.5px solid #d1d5db;border-radius:8px;font-size:13px;outline:none;">
                         </div>
                     </div>
@@ -703,15 +698,17 @@ function getBase64(file) {
             img.onload = function() {
                 const canvas = document.createElement("canvas");
                 let w = img.width, h = img.height;
-                // Max 500px
-                if (w > 500 || h > 500) {
-                    if (w > h) { h = Math.round(h * 500 / w); w = 500; }
-                    else       { w = Math.round(w * 500 / h); h = 500; }
+                // Max 1000px — bigger than before so the zoomed/full-screen
+                // view still looks sharp, while staying well under
+                // Firestore's 1MB per-document limit.
+                if (w > 1000 || h > 1000) {
+                    if (w > h) { h = Math.round(h * 1000 / w); w = 1000; }
+                    else       { w = Math.round(w * 1000 / h); h = 1000; }
                 }
                 canvas.width = w; canvas.height = h;
                 const ctx = canvas.getContext("2d");
                 ctx.drawImage(img, 0, 0, w, h);
-                resolve(canvas.toDataURL("image/jpeg", 0.7));
+                resolve(canvas.toDataURL("image/jpeg", 0.82));
             };
             img.onerror = reject;
             img.src = e.target.result;
