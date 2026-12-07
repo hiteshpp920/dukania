@@ -9,7 +9,7 @@
 <body>
 
 <div class="header-section">
-    <img src="logochirag.png" class="logo" alt="Logo" style="width:36px;height:36px;object-fit:contain;border-radius:6px;flex-shrink:0;">
+    <img id="headerLogo" src="" class="logo" alt="Logo" style="visibility:hidden;width:36px;height:36px;object-fit:contain;border-radius:6px;flex-shrink:0;">
     <h1 id="headerShopName">Admin Panel</h1>
     <div style="margin-left:auto; display:flex; gap:10px; align-items:center;">
         <a href="index.html" class="header-link">🏠 Shop</a>
@@ -20,12 +20,12 @@
 <!-- LOGIN -->
 <div id="adminLoginPage" class="login-page">
     <div class="login-card">
-        <img src="logochirag.png" class="login-logo" alt="Logo" style="width:70px;height:70px;object-fit:contain;border-radius:12px;">
+        <img id="loginLogo" src="" class="login-logo" alt="Logo" style="visibility:hidden;width:70px;height:70px;object-fit:contain;border-radius:12px;">
         <h1 class="login-title">Admin Login</h1>
         <p class="login-sub">Shop owner only 🔐</p>
         <div class="login-form">
             <label>Shop ID</label>
-            <input type="text" id="loginShopId" placeholder="e.g. chirag_stationary" style="margin-bottom:10px;">
+            <input type="text" id="loginShopId" onblur="previewLoginLogo(this.value)" placeholder="e.g. chirag_stationary" style="margin-bottom:10px;">
             <label>Admin Password</label>
             <div style="position:relative;">
                 <input type="password" id="adminPass" placeholder="Enter password" style="width:100%; padding-right:44px;">
@@ -287,8 +287,35 @@ window.adminLogout = function() {
     window.location.href = "admin.html";
 };
 
+// ── Per-shop logo (falls back to a letter badge, never another shop's logo) ──
+function logoFallback(name) {
+    const letter = (name || "S").trim().charAt(0).toUpperCase() || "S";
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80">' +
+        '<rect width="80" height="80" rx="16" fill="#1e3a8a"/>' +
+        '<text x="40" y="54" font-size="42" font-family="Arial" font-weight="700" fill="#fff" text-anchor="middle">' + letter + '</text></svg>';
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+function setLogo(imgId, shopData, shopId) {
+    const img = document.getElementById(imgId);
+    if (!img) return;
+    const fallback = logoFallback((shopData && shopData.name) || shopId);
+    img.onerror = function() { img.onerror = null; img.src = fallback; };
+    img.src = (shopData && shopData.logo) ? shopData.logo : fallback;
+    img.style.visibility = "visible";
+}
+async function previewLoginLogo(rawId) {
+    const id = (rawId || "").trim().toLowerCase().replace(/\s+/g, "_");
+    if (!id) return;
+    try {
+        const snap = await getDoc(doc(db, "shops", id));
+        if (snap.exists()) setLogo("loginLogo", snap.data(), id);
+    } catch(e) {}
+}
+window.previewLoginLogo = previewLoginLogo;
+
 // ── On page load: check if already logged in ──
 window.addEventListener("DOMContentLoaded", async function() {
+    setLogo("headerLogo", null, "S"); setLogo("loginLogo", null, "S");
     const urlShop  = getShopIdFromUrl();
     const sessShop = sessionStorage.getItem("adminShopId");
 
@@ -316,6 +343,7 @@ window.addEventListener("DOMContentLoaded", async function() {
     if (urlShop) {
         const shopIdInput = document.getElementById("loginShopId");
         if (shopIdInput) shopIdInput.value = urlShop;
+        previewLoginLogo(urlShop);
     }
 });
 
@@ -331,6 +359,8 @@ function showDashboard() {
     const plan = SHOP_DOC?.plan || "Free";
 
     document.getElementById("headerShopName").textContent = shopName + " — Admin";
+    setLogo("headerLogo", SHOP_DOC, SHOP_ID);
+    setLogo("loginLogo", SHOP_DOC, SHOP_ID);
     document.getElementById("badgeShopName").textContent = shopName;
     document.getElementById("badgePlan").textContent = plan;
     document.title = "Admin — " + shopName;
