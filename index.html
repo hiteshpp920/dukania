@@ -10,7 +10,7 @@
 
 <!-- STICKY HEADER -->
 <div class="header-section">
-    <img id="shopLogo" src="logochirag.png" class="logo" alt="Shop Logo" style="width:36px;height:36px;object-fit:contain;border-radius:6px;flex-shrink:0;">
+    <img id="shopLogo" src="" class="logo" alt="Shop Logo" style="visibility:hidden;width:36px;height:36px;object-fit:contain;border-radius:6px;flex-shrink:0;">
     <h1 id="shopHeaderName">Shop</h1>
     <div class="header-search">
         <span class="search-icon">🔍</span>
@@ -250,7 +250,13 @@ async function loadShopMeta() {
         // Header
         document.title = s.name || "Shop";
         document.getElementById("shopHeaderName").textContent = s.name || "Shop";
-        if (s.logo) document.getElementById("shopLogo").src = s.logo;
+        const logoEl = document.getElementById("shopLogo");
+        const letter = (s.name || "S").trim().charAt(0).toUpperCase();
+        const fallbackLogo = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" rx="16" fill="#1e3a8a"/><text x="40" y="54" font-size="42" font-family="Arial" font-weight="700" fill="#fff" text-anchor="middle">' + letter + '</text></svg>');
+        logoEl.onerror = function() { logoEl.onerror = null; logoEl.src = fallbackLogo; };
+        logoEl.src = s.logo || fallbackLogo;
+        logoEl.style.visibility = "visible";
 
         // Hero
         document.getElementById("heroTitle").textContent = s.heroTitle || ("Welcome to " + s.name);
