@@ -11,7 +11,7 @@
 <div class="login-page">
     <div class="login-card">
 
-        <img id="loginLogo" src="logochirag.png" class="login-logo" alt="Logo">
+        <img id="loginLogo" src="" class="login-logo" alt="Logo" style="visibility:hidden;">
         <h1 class="login-title" id="loginShopName">Shop</h1>
         <p class="login-sub" id="loginSubtitle">Welcome 👋</p>
 
@@ -55,6 +55,22 @@ const params  = new URLSearchParams(window.location.search);
 const SHOP_ID = params.get("shop") || "chirag_stationary";
 const USER_KEY = "user_" + SHOP_ID;
 
+// Shop's own logo; falls back to a letter badge (never another shop's logo)
+function logoFallback(name) {
+    const letter = (name || "S").trim().charAt(0).toUpperCase() || "S";
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80">' +
+        '<rect width="80" height="80" rx="16" fill="#1e3a8a"/>' +
+        '<text x="40" y="54" font-size="42" font-family="Arial" font-weight="700" fill="#fff" text-anchor="middle">' + letter + '</text></svg>';
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+function setLogo(shopData) {
+    const img = document.getElementById("loginLogo");
+    const fallback = logoFallback((shopData && shopData.name) || SHOP_ID);
+    img.onerror = function() { img.onerror = null; img.src = fallback; };
+    img.src = (shopData && shopData.logo) ? shopData.logo : fallback;
+    img.style.visibility = "visible";
+}
+
 window.addEventListener("DOMContentLoaded", async function() {
     if (localStorage.getItem(USER_KEY)) {
         window.location.href = "index.html?shop=" + SHOP_ID;
@@ -66,14 +82,15 @@ window.addEventListener("DOMContentLoaded", async function() {
 async function loadShopMeta() {
     try {
         const snap = await getDoc(doc(db, "shops", SHOP_ID));
-        if (!snap.exists()) return;
+        if (!snap.exists()) { setLogo(null); return; }
         const s = snap.data();
         document.title = (s.name || "Shop") + " — Login";
         document.getElementById("loginShopName").textContent = s.name || "Shop";
         document.getElementById("loginSubtitle").textContent = s.tagline || "Welcome 👋";
-        if (s.logo) document.getElementById("loginLogo").src = s.logo;
+        setLogo(s);
     } catch(e) {
         console.warn("Shop meta load failed:", e);
+        setLogo(null);
     }
 }
 
