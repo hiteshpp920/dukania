@@ -9,7 +9,7 @@
 <body>
 
 <div class="header-section">
-    <img id="shopLogo" src="logochirag.png" class="logo" alt="Logo" style="width:36px;height:36px;object-fit:contain;border-radius:6px;flex-shrink:0;">
+    <img id="shopLogo" src="" class="logo" alt="Logo" style="visibility:hidden;width:36px;height:36px;object-fit:contain;border-radius:6px;flex-shrink:0;">
     <h1>My Orders</h1>
     <div style="margin-left:auto; display:flex; gap:10px; align-items:center;">
         <a id="homeLink" href="index.html" class="header-link">🏠 Shop</a>
@@ -78,6 +78,22 @@ window.SHOP_ID  = SHOP_ID;
 window.HIST_KEY = HIST_KEY;
 window.USER_KEY = USER_KEY;
 
+// ── Shop logo (letter badge fallback, never another shop's logo) + HTML escape ──
+function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) {
+        return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+    });
+}
+function setShopLogo(shopData) {
+    const logoEl = document.getElementById("shopLogo");
+    const letter = ((shopData && shopData.name) || SHOP_ID || "S").trim().charAt(0).toUpperCase();
+    const fallbackLogo = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" rx="16" fill="#1e3a8a"/><text x="40" y="54" font-size="42" font-family="Arial" font-weight="700" fill="#fff" text-anchor="middle">' + letter + '</text></svg>');
+    logoEl.onerror = function() { logoEl.onerror = null; logoEl.src = fallbackLogo; };
+    logoEl.src = (shopData && shopData.logo) ? shopData.logo : fallbackLogo;
+    logoEl.style.visibility = "visible";
+}
+
 let SHOP_PHONE = "";
 let SHOP_NAME  = "Shop";
 
@@ -94,19 +110,12 @@ function fixLinks() {
 async function loadShopMeta() {
     try {
         const snap = await getDoc(doc(db, "shops", SHOP_ID));
-        if (!snap.exists()) return;
+        if (!snap.exists()) { setShopLogo(null); return; }
         const s = snap.data();
         SHOP_PHONE = s.phone || "";
         SHOP_NAME  = s.name  || "Shop";
         document.title = "My Orders — " + SHOP_NAME;
-        if (s.logo) {
-            const logoEl = document.getElementById("shopLogo");
-            logoEl.src = s.logo;
-            logoEl.style.width = "36px";
-            logoEl.style.height = "36px";
-            logoEl.style.objectFit = "contain";
-            logoEl.style.flexShrink = "0";
-        }
+        setShopLogo(s);
         document.getElementById("footerAddress").textContent = "📍 " + SHOP_NAME + (s.address ? " • " + s.address : "");
         if (s.phone) {
             document.getElementById("footerPhone").innerHTML = '📞 <a href="tel:+91' + s.phone + '">+91 ' + s.phone + '</a>';
@@ -116,6 +125,7 @@ async function loadShopMeta() {
         window.SHOP_NAME  = s.name  || "Shop";
     } catch(e) {
         console.warn("Shop meta failed:", e);
+        setShopLogo(null);
     }
 }
 
@@ -133,9 +143,9 @@ window.addEventListener("DOMContentLoaded", async function() {
         '<div class="user-info">' +
             '<div class="user-avatar">' + user.name.charAt(0).toUpperCase() + '</div>' +
             '<div>' +
-                '<div class="user-name">'    + user.name    + '</div>' +
-                '<div class="user-phone">📞 +91 ' + user.phone + '</div>' +
-                '<div class="user-address">📍 '  + user.address + '</div>' +
+                '<div class="user-name">'    + esc(user.name)    + '</div>' +
+                '<div class="user-phone">📞 +91 ' + esc(user.phone) + '</div>' +
+                '<div class="user-address">📍 '  + esc(user.address) + '</div>' +
             '</div>' +
         '</div>';
 
@@ -170,7 +180,7 @@ window.renderOrders = function() {
             Object.keys(order.items).forEach(function(item) {
                 itemsHtml +=
                     '<div class="order-item-row">' +
-                        '<span>' + item + '</span>' +
+                        '<span>' + esc(item) + '</span>' +
                         '<span>x ' + order.items[item].qty + '</span>' +
                         '<span>₹' + (order.items[item].price * order.items[item].qty) + '</span>' +
                     '</div>';
@@ -204,7 +214,7 @@ window.renderOrders = function() {
                         '<span>Delivery: ' + (order.delivery > 0 ? '₹' + order.delivery : 'FREE') + '</span>' +
                         '<span class="order-total-bold">Total: ₹' + order.total + '</span>' +
                     '</div>' +
-                    '<div class="order-payment">💳 ' + order.payment + '</div>' +
+                    '<div class="order-payment">💳 ' + esc(order.payment) + '</div>' +
                 '</div>' +
                 actionBtn +
             '</div>';
