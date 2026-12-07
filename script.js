@@ -4,6 +4,13 @@
 // All localStorage keys are scoped: key_SHOP_ID
 // ─────────────────────────────────────────────
 
+// ── Escape text before putting it in innerHTML (stops HTML injection) ──
+function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) {
+        return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+    });
+}
+
 // ── SHOP ID (set by index.html before this script runs) ──
 function getShopId() {
     return window.SHOP_ID || new URLSearchParams(window.location.search).get("shop") || "default";
@@ -113,7 +120,7 @@ window.renderProducts = function(products) {
         grouped[cat].forEach(function(p) {
             const save = p.origPrice - p.price;
             const oos  = p.stock === false;
-            html += '<div class="product" data-name="' + p.name + '"' + (oos ? ' style="opacity:0.6;"' : '') + '>' +
+            html += '<div class="product" data-name="' + esc(p.name) + '"' + (oos ? ' style="opacity:0.6;"' : '') + '>' +
                 (function(){
                     const imgs = (p.images && p.images.length > 1) ? p.images : [p.image];
                     const sid = 'sl_' + Math.random().toString(36).slice(2,7);
@@ -133,8 +140,8 @@ window.renderProducts = function(products) {
                         '</div></div>';
                 })() +
                 (oos ? '<div class="oos-badge">Out of Stock</div>' : '') +
-                '<h3>' + p.name + '</h3>' +
-                (p.desc ? '<p class="product-desc">' + p.desc + '</p>' : '') +
+                '<h3>' + esc(p.name) + '</h3>' +
+                (p.desc ? '<p class="product-desc">' + esc(p.desc) + '</p>' : '') +
                 '<div class="price-box">' +
                     '<span class="orig-price">₹' + p.origPrice + '</span>' +
                     '<span class="our-price">₹' + p.price + '</span>' +
@@ -381,9 +388,9 @@ function showProfile() {
         const user = JSON.parse(localStorage.getItem(userKey()));
         document.getElementById("profileContent").innerHTML =
             '<div class="profile-info">' +
-            '<div class="profile-row"><span>👤 Name</span><strong>'    + user.name    + '</strong></div>' +
-            '<div class="profile-row"><span>📞 Phone</span><strong>+91 ' + user.phone + '</strong></div>' +
-            '<div class="profile-row"><span>📍 Address</span><strong>' + user.address + '</strong></div>' +
+            '<div class="profile-row"><span>👤 Name</span><strong>'    + esc(user.name)    + '</strong></div>' +
+            '<div class="profile-row"><span>📞 Phone</span><strong>+91 ' + esc(user.phone) + '</strong></div>' +
+            '<div class="profile-row"><span>📍 Address</span><strong>' + esc(user.address) + '</strong></div>' +
             '</div>';
     } catch(e) { /* ignore */ }
     const m = document.getElementById("profileModal");
